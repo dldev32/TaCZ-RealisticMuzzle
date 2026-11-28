@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.realisticmuzzle.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "KineticBulletAccessor",
+    "ModernKineticGunScriptMixin"
+  ],
+  "client": [
+    "client.LauncherModelLoaderMixin",
+    "client.GunItemRendererMixin",
+    "client.LocalPlayerShootMixin",
+    "client.CrosshairMixin",
+    "client.KineticBulletSpawnMixin",
+    "client.TracerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,56 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.146'
+}
+
+group = 'dev.realisticmuzzle'
+version = mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeModule('maven.modrinth', 'SzzJttH8')
+        }
+    }
+}
+
+dependencies {
+    def localTacz = providers.gradleProperty('taczJar')
+    if (localTacz.isPresent()) {
+        implementation files(localTacz.get())
+    } else {
+        implementation 'maven.modrinth:SzzJttH8:tJiZL0He'
+    }
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        tacz_realistic_muzzle {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.property('mod_version', mod_version)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(mod_version: mod_version)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
