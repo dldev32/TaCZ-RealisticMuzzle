@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.realisticmuzzle.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "tacz_realistic_muzzle.refmap.json",
+  "mixins": [
+    "KineticBulletAccessor",
+    "ModernKineticGunScriptMixin"
+  ],
+  "client": [
+    "client.LauncherModelLoaderMixin",
+    "client.GunItemRendererMixin",
+    "client.LocalPlayerShootMixin",
+    "client.CrosshairMixin",
+    "client.KineticBulletSpawnMixin",
+    "client.TracerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

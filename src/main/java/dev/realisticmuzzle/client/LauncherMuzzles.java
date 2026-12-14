@@ -15,10 +15,10 @@ public final class LauncherMuzzles {
     private static final String MUZZLE_BONE = "muzzle_flash";
     // Pivots are in Bedrock model units. Each locator follows the bone carrying the barrel.
     private static final Map<ResourceLocation, Locator> LOCATORS = Map.of(
-            ResourceLocation.fromNamespaceAndPath("tacz", "gun/m320_geo"), new Locator("barrel", 9.875f, -8.75f),
-            ResourceLocation.fromNamespaceAndPath("tacz", "gun/lod/m320"), new Locator("lod", 9.875f, -8.75f),
-            ResourceLocation.fromNamespaceAndPath("tacz", "gun/rpg7_geo"), new Locator("Gunbody", 5.45313f, -9.125f),
-            ResourceLocation.fromNamespaceAndPath("tacz", "gun/lod/rpg7"), new Locator("rpg_lod", 5.375f, -9.125f)
+            ResourceLocation.tryBuild("tacz", "gun/m320_geo"), new Locator("barrel", 9.875f, -8.75f),
+            ResourceLocation.tryBuild("tacz", "gun/lod/m320"), new Locator("lod", 9.875f, -8.75f),
+            ResourceLocation.tryBuild("tacz", "gun/rpg7_geo"), new Locator("Gunbody", 5.45313f, -9.125f),
+            ResourceLocation.tryBuild("tacz", "gun/lod/rpg7"), new Locator("rpg_lod", 5.375f, -9.125f)
     );
 
     private LauncherMuzzles() {}

@@ -13,20 +13,20 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = RenderCrosshairEvent.class, remap = false)
 abstract class CrosshairMixin {
-    @ModifyExpressionValue(method = "lambda$onRenderCrosshair$0", at = @At(value = "INVOKE",
+    @ModifyExpressionValue(method = {"lambda$onRenderCrosshair$0", "lambda$onRenderOverlay$0"}, at = @At(value = "INVOKE",
             target = "Lcom/tacz/guns/client/resource/GunDisplayInstance;isShowCrosshair()Z"))
     private static boolean realisticMuzzle$showDuringAds(boolean showCrosshair) {
         return showCrosshair || ClientMuzzle.hasCrosshairPose();
     }
 
     @ModifyExpressionValue(method = "renderCrosshair", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
+            target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z", remap = true))
     private static boolean realisticMuzzle$showFromBehind(boolean firstPerson) {
         return firstPerson || ClientMuzzle.hasCrosshairPose();
     }
 
     @WrapOperation(method = "renderCrosshair", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIFFIIII)V"))
+            target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIFFIIII)V", remap = true))
     private static void realisticMuzzle$moveCrosshair(GuiGraphics graphics, ResourceLocation texture, int x, int y,
                                                        float u, float v, int width, int height, int textureWidth,
                                                        int textureHeight, Operation<Void> original,

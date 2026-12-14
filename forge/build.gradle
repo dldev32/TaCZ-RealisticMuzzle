@@ -1,0 +1,65 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+group = rootProject.group
+version = mod_version
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base.archivesName = "${rootProject.name}-1.20.1-forge"
+sourceSets.main.java.srcDir rootProject.file('src/main/java')
+
+legacyForge {
+    enable {
+        forgeVersion = "1.20.1-${forge_version}"
+        disableRecompilation = true
+    }
+    runs {
+        client1201 {
+            client()
+            ideName = 'forge - Client'
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        tacz_realistic_muzzle {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    modImplementation 'maven.modrinth:SzzJttH8:AZ6eoM0j'
+    // The Forge release of TaCZ provides MixinExtras at runtime.
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.3.6'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.3.6'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+mixin {
+    add sourceSets.main, 'tacz_realistic_muzzle.refmap.json'
+    config 'tacz_realistic_muzzle.mixins.json'
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'tacz_realistic_muzzle.mixins.json')
+}
+
+tasks.named('reobfJar') {
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+}
+
+tasks.named('processResources', ProcessResources) {
+    inputs.property('mod_version', mod_version)
+    from rootProject.file('src/main/resources/logo.png')
+    filesMatching('META-INF/mods.toml') {
+        expand(mod_version: mod_version)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

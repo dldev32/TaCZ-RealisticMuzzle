@@ -5,3 +5,4 @@ pluginManagement {
 }
 
 rootProject.name = 'TaCZ-RealisticMuzzle'
+include 'forge'

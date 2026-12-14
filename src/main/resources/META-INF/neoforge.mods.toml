@@ -26,7 +26,7 @@ side = "BOTH"
 [[dependencies.tacz_realistic_muzzle]]
 modId = "tacz"
 type = "required"
-versionRange = "[1.2.0-hotfix]"
+versionRange = "[1.2.0-hotfix2]"
 ordering = "AFTER"
 side = "BOTH"
 

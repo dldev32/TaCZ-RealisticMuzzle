@@ -10,7 +10,6 @@ import dev.realisticmuzzle.ServerShotContext;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,8 +18,8 @@ import java.util.function.BooleanSupplier;
 
 @Mixin(value = ModernKineticGunScriptAPI.class, remap = false)
 abstract class ModernKineticGunScriptMixin {
-    @Shadow @Final private LivingEntity shooter;
-    @Shadow @Final private ItemStack itemStack;
+    @Shadow private LivingEntity shooter;
+    @Shadow private ItemStack itemStack;
 
     @WrapOperation(method = "shootOnce", at = @At(value = "INVOKE",
             target = "Lcom/tacz/guns/util/CycleTaskHelper;addCycleTask(Ljava/util/function/BooleanSupplier;JI)V"))

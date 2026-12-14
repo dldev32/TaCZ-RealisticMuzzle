@@ -15,7 +15,6 @@ import com.tacz.guns.network.message.ClientMessagePlayerShoot;
 import com.tacz.guns.util.block.BlockRayTrace;
 import dev.realisticmuzzle.BarrelPose;
 import dev.realisticmuzzle.MuzzleShotPayload;
-import dev.realisticmuzzle.RealisticMuzzle;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -27,12 +26,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -41,7 +34,6 @@ import org.joml.Vector4f;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-@EventBusSubscriber(modid = RealisticMuzzle.MOD_ID, value = Dist.CLIENT)
 public final class ClientMuzzle {
     private static final long MAX_SAMPLE_AGE = TimeUnit.MILLISECONDS.toNanos(500);
     private static final double AIM_RANGE = 128;
@@ -54,25 +46,45 @@ public final class ClientMuzzle {
 
     private ClientMuzzle() {}
 
-    @SubscribeEvent
-    public static void beginFrame(RenderFrameEvent.Pre event) {
+    static void beginFrame() {
         view = null;
         renderedMuzzle = null;
     }
 
-    @SubscribeEvent
-    public static void captureWorldView(RenderLevelStageEvent event) {
+    static void captureWorldView(Camera camera, Matrix4f projection, Matrix4f modelView) {
         Minecraft client = Minecraft.getInstance();
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL
-                && client.player != null && event.getCamera().getEntity() == client.player
+        if (client.player != null && (camera.getEntity() == client.player || isFreeCamera(camera, client.player))
                 && IGun.mainHandHoldGun(client.player) && serverSupportsMuzzle()) {
-            Matrix4f worldToClip = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
-            view = new View(event.getCamera().getPosition(), worldToClip);
+            view = new View(camera.getPosition(), new Matrix4f(projection).mul(modelView));
         }
     }
 
-    @SubscribeEvent
-    public static void finishFrame(RenderFrameEvent.Post event) {
+    // Freecam keeps FIRST_PERSON but moves the camera to a second LocalPlayer.
+    private static boolean isFreeCamera(Camera camera, LocalPlayer player) {
+        return camera.getEntity() instanceof LocalPlayer && camera.getEntity() != player && !player.isSpectator();
+    }
+
+    static void afterLevel(Camera camera) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (view == null || renderedMuzzle != null || player == null || !isFreeCamera(camera, player)) {
+            return;
+        }
+
+        // The player can be hidden or outside the camera frustum. No item was rendered in that case.
+        ItemStack stack = player.getMainHandItem();
+        float partialTick = ClientPlatform.partialTick(camera);
+        Vec3 position = player.getPosition(partialTick);
+        var hand = OffscreenPlayerPose.compute(player, stack, partialTick, position.subtract(camera.getPosition()));
+        if (hand == null) {
+            return;
+        }
+        Matrix4f muzzle = muzzleTransform(hand.pose(), hand.gunModel(), stack);
+        if (muzzle != null) {
+            capture(player, stack, position, partialTick, muzzle);
+        }
+    }
+
+    static void finishFrame() {
         if (renderedMuzzle == null) {
             latestSample = null;
         }
@@ -81,10 +93,13 @@ public final class ClientMuzzle {
     public static void captureFirstPerson(PoseStack stack, BedrockGunModel model) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
-        if (view == null || player == null || !client.options.getCameraType().isFirstPerson()) {
+        Camera camera = client.gameRenderer.getMainCamera();
+        ItemStack gunStack = model.getCurrentGunItem();
+        if (view == null || player == null || camera.getEntity() != player
+                || !client.options.getCameraType().isFirstPerson() || gunStack != player.getMainHandItem()) {
             return;
         }
-        Matrix4f muzzle = muzzleTransform(stack, model, player);
+        Matrix4f muzzle = muzzleTransform(stack, model, gunStack);
         if (muzzle == null) {
             return;
         }
@@ -95,28 +110,34 @@ public final class ClientMuzzle {
                 .mul(RenderSystem.getProjectionMatrix())
                 .mul(RenderSystem.getModelViewMatrix())
                 .mul(muzzle);
-        capture(player, model.getCurrentGunItem(), client.gameRenderer.getMainCamera(), muzzleToWorld);
+        capture(player, gunStack, camera.getPosition(), ClientPlatform.partialTick(camera), muzzleToWorld);
     }
 
     public static void captureThirdPerson(Matrix4f muzzle) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
         Camera camera = client.gameRenderer.getMainCamera();
-        if (player == null || camera.getEntity() != player || client.options.getCameraType().isFirstPerson()
-                || ThirdPersonMuzzleParticleManager.currentEntity != player || !serverSupportsMuzzle()) {
+        if (player == null || ThirdPersonMuzzleParticleManager.currentEntity != player || !serverSupportsMuzzle()) {
+            return;
+        }
+        boolean thirdPerson = camera.getEntity() == player && !client.options.getCameraType().isFirstPerson();
+        if (!thirdPerson && !isFreeCamera(camera, player)) {
             return;
         }
         ItemStack stack = player.getMainHandItem();
         IGun gun = IGun.getIGunOrNull(stack);
         if (gun != null) {
-            capture(player, stack, camera, new Matrix4f(muzzle).translate(0, 0, -muzzleExtension(gun, stack)));
+            Matrix4f pose = ClientPlatform.thirdPersonPose(muzzle);
+            if (pose != null) {
+                capture(player, stack, camera.getPosition(), ClientPlatform.partialTick(camera),
+                        pose.translate(0, 0, -muzzleExtension(gun, stack)));
+            }
         }
     }
 
-    private static @Nullable Matrix4f muzzleTransform(PoseStack stack, BedrockGunModel model, LocalPlayer player) {
-        ItemStack gunStack = model.getCurrentGunItem();
+    private static @Nullable Matrix4f muzzleTransform(PoseStack stack, BedrockGunModel model, ItemStack gunStack) {
         List<BedrockPart> muzzlePath = model.getMuzzleFlashPosPath();
-        if (gunStack != player.getMainHandItem() || muzzlePath == null || muzzlePath.isEmpty()) {
+        if (muzzlePath == null || muzzlePath.isEmpty()) {
             return null;
         }
         IGun gun = IGun.getIGunOrNull(gunStack);
@@ -144,12 +165,11 @@ public final class ClientMuzzle {
                 .map(ClientAttachmentIndex::getMuzzleFlashOffset).orElse(0f) / 16f;
     }
 
-    private static void capture(LocalPlayer player, ItemStack stack, Camera camera, Matrix4f muzzleToWorld) {
+    private static void capture(LocalPlayer player, ItemStack stack, Vec3 origin, float partialTick, Matrix4f muzzleToWorld) {
         Vector3f position = muzzleToWorld.transformProject(0, 0, 0, new Vector3f());
         Vector3f ahead = muzzleToWorld.transformProject(0, 0, -1, new Vector3f());
         Vec3 direction = new Vec3(ahead.sub(position)).normalize();
-        Vec3 muzzle = camera.getPosition().add(new Vec3(position));
-        float partialTick = camera.getPartialTickTime();
+        Vec3 muzzle = origin.add(new Vec3(position));
         Vec3 eye = player.getEyePosition(partialTick);
         BarrelPose pose = BarrelPose.fromWorld(muzzle.subtract(eye), direction,
                 player.getViewXRot(partialTick), player.getViewYRot(partialTick));
@@ -174,7 +194,7 @@ public final class ClientMuzzle {
 
     public static boolean serverSupportsMuzzle() {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
-        return connection != null && NetworkRegistry.hasChannel(connection, MuzzleShotPayload.TYPE.id());
+        return connection != null && ClientPlatform.supportsMuzzle(connection);
     }
 
     public static boolean hasCrosshairPose() {

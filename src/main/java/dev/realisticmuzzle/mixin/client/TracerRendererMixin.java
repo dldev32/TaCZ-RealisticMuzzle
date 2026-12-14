@@ -51,21 +51,21 @@ abstract class TracerRendererMixin {
     }
 
     @ModifyExpressionValue(method = "lambda$renderTracerAmmo$1", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/util/Mth;lerp(FFF)F", ordinal = 0))
+            target = "Lnet/minecraft/util/Mth;lerp(FFF)F", remap = true, ordinal = 0))
     private float realisticMuzzle$followFlightYaw(float yaw, @Share("direction") LocalRef<Vec3> direction) {
         Vec3 forward = direction.get();
         return forward == null ? yaw : (float) Math.toDegrees(Math.atan2(forward.x, forward.z));
     }
 
     @ModifyExpressionValue(method = "lambda$renderTracerAmmo$1", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/util/Mth;lerp(FFF)F", ordinal = 1))
+            target = "Lnet/minecraft/util/Mth;lerp(FFF)F", remap = true, ordinal = 1))
     private float realisticMuzzle$followFlightPitch(float pitch, @Share("direction") LocalRef<Vec3> direction) {
         Vec3 forward = direction.get();
         return forward == null ? pitch : (float) Math.toDegrees(Math.atan2(forward.y, forward.horizontalDistance()));
     }
 
     @WrapOperation(method = "lambda$renderTracerAmmo$1", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0))
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", remap = true, ordinal = 0))
     private void realisticMuzzle$skipVisualMuzzleOffset(PoseStack stack, double x, double y, double z,
                                                         Operation<Void> original) {
         if (!ClientMuzzle.serverSupportsMuzzle()) {
@@ -74,7 +74,7 @@ abstract class TracerRendererMixin {
     }
 
     @WrapOperation(method = "lambda$renderTracerAmmo$1", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 1))
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", remap = true, ordinal = 1))
     private void realisticMuzzle$centerTracerOnPlayerShot(PoseStack stack, double x, double y, double z,
                                                            Operation<Void> original,
                                                            @Local(argsOnly = true) EntityKineticBullet bullet) {
